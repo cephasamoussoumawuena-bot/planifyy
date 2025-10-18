@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planify Spectacle</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body {
+  margin: 0;
+  font-family: 'Orbitron', sans-serif;
+  background: radial-gradient(circle at top, #0a0a0a, #111827);
+  color: #e0e0ff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+header {
+  text-align: center;
+  padding: 60px 20px 40px 20px;
+  background: linear-gradient(135deg, #00f0ff, #ff00f0);
+  color: white;
+  border-bottom-left-radius: 80px;
+  border-bottom-right-radius: 80px;
+  box-shadow: 0 0 60px #00f0ff, 0 0 120px #ff00f0;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 4rem;
+  text-shadow: 0 0 15px #fff, 0 0 30px #ff00f0, 0 0 60px #00f0ff;
+}
+
+header p {
+  margin-top: 10px;
+  font-size: 1.2rem;
+  opacity: 0.9;
+  text-shadow: 0 0 10px #fff, 0 0 20px #00f0ff;
+}
+
+main {
+  width: 90%;
+  max-width: 700px;
+  margin-top: -50px;
+  background: rgba(10, 10, 20, 0.9);
+  padding: 40px;
+  border-radius: 30px;
+  box-shadow: 0 0 40px #ff00f0, 0 0 80px #00f0ff;
+  backdrop-filter: blur(10px);
+  position: relative;
+  overflow: visible;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+input[type="text"], input[type="number"] {
+  flex: 1;
+  padding: 15px;
+  border: 2px solid #00f0ff;
+  border-radius: 20px;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  font-size: 1rem;
+  transition: 0.4s;
+}
+
+input:focus {
+  border-color: #ff00f0;
+  box-shadow: 0 0 20px #00f0ff, 0 0 40px #ff00f0;
+  outline: none;
+}
+
+button {
+  padding: 15px 25px;
+  border: 2px solid #ff00f0;
+  background: rgba(0,0,0,0.6);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: 0.4s;
+}
+
+button:hover {
+  background: linear-gradient(90deg, #ff00f0, #00f0ff);
+  box-shadow: 0 0 50px #ff00f0, 0 0 80px #00f0ff;
+  color: #fff;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 0 20px #00f0ff, 0 0 40px #ff00f0;
+}
+
+th, td {
+  text-align: left;
+  padding: 15px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+tr.completed td {
+  text-decoration: line-through;
+  color: #8888ff;
+}
+
+.total {
+  text-align: right;
+  font-weight: 700;
+  font-size: 1.5rem;
+  margin-bottom: 20px;
+  text-shadow: 0 0 15px #ff00f0;
+}
+
+.delete-btn {
+  width: 100%;
+  background: #ff0055;
+  border: 2px solid #ff00f0;
+  color: #fff;
+  font-size: 1.2rem;
+  padding: 15px;
+  border-radius: 25px;
+  cursor: pointer;
+  transition: 0.4s;
+}
+
+.delete-btn:hover {
+  background: linear-gradient(90deg, #ff00f0, #00f0ff);
+  box-shadow: 0 0 60px #ff00f0, 0 0 100px #00f0ff;
+}
+
+/* Explosion d'émojis */
+.emoji-effect {
+  position: absolute;
+  font-size: 30px;
+  pointer-events: none;
+  animation: float 1s forwards;
+}
+
+@keyframes float {
+  0% {opacity: 1; transform: translate(0,0) scale(0);}
+  50% {transform: translate(var(--x), var(--y)) scale(1);}
+  100% {opacity: 0; transform: translate(calc(var(--x)*1.5), calc(var(--y)*1.5)) scale(0);}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Planify Spectacle</h1>
+  <p>Ultra-futuriste, interactif et fun ✨</p>
+</header>
+
+<main>
+<form id="expense-form">
+  <input type="text" id="name" placeholder="Nom de la dépense" required>
+  <input type="number" id="amount" placeholder="Montant" required>
+  <button type="submit">Ajouter</button>
+</form>
+
+<table id="expense-table">
+  <thead>
+    <tr>
+      <th>✔️ Coach</th>
+      <th>Dépense</th>
+      <th>Montant (CFA)</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<div class="total">
+  Total : <span id="total">0</span> CFA
+</div>
+
+<button class="delete-btn" id="delete-all">Supprimer toutes les dépenses</button>
+</main>
+
+<script>
+const form = document.getElementById('expense-form');
+const tableBody = document.querySelector('#expense-table tbody');
+const totalDisplay = document.getElementById('total');
+const deleteAllBtn = document.getElementById('delete-all');
+const main = document.querySelector('main');
+
+let total = 0;
+
+// Fonction pour créer une explosion d'émojis
+function createEmojiExplosion(x, y) {
+  const emojis = ['✨','🎆','🦋','🔥','🌟','💫','🎇'];
+  for(let i=0;i<30;i++){
+    const span = document.createElement('span');
+    span.className = 'emoji-effect';
+    span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    span.style.left = x + 'px';
+    span.style.top = y + 'px';
+    span.style.setProperty('--x', (Math.random()*200-100)+'px');
+    span.style.setProperty('--y', (Math.random()*200-100)+'px');
+    span.style.fontSize = (20 + Math.random()*20) + 'px';
+    main.appendChild(span);
+    setTimeout(()=>span.remove(),1000);
+  }
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('name').value.trim();
+  const amount = parseFloat(document.getElementById('amount').value);
+  if (!name || isNaN(amount)) return;
+
+  const row = document.createElement('tr');
+  const checkCell = document.createElement('td');
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkCell.appendChild(checkbox);
+
+  const nameCell = document.createElement('td');
+  nameCell.textContent = name;
+
+  const amountCell = document.createElement('td');
+  amountCell.textContent = amount.toLocaleString();
+
+  row.appendChild(checkCell);
+  row.appendChild(nameCell);
+  row.appendChild(amountCell);
+  tableBody.appendChild(row);
+
+  total += amount;
+  totalDisplay.textContent = total.toLocaleString();
+
+  // Explosion d'émojis partout à chaque ajout
+  createEmojiExplosion(window.innerWidth/2, window.innerHeight/2);
+
+  checkbox.addEventListener('change', () => {
+    const rect = row.getBoundingClientRect();
+    if (checkbox.checked) {
+      total -= amount;
+      row.classList.add('completed');
+      createEmojiExplosion(rect.left + rect.width/2, rect.top + rect.height/2);
+    } else {
+      total += amount;
+      row.classList.remove('completed');
+    }
+    totalDisplay.textContent = total.toLocaleString();
+  });
+
+  form.reset();
+});
+
+deleteAllBtn.addEventListener('click', () => {
+  tableBody.innerHTML = '';
+  total = 0;
+  totalDisplay.textContent = total;
+});
+</script>
+</body>
+</html>
